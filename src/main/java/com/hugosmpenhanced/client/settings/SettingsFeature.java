@@ -89,9 +89,9 @@ public final class SettingsFeature {
 				Component.literal("Taste " + openKey.getTranslatedKeyMessage().getString() + " ist doppelt belegt"),
 				Component.literal("Auch \"").append(Component.translatable(other.getName()))
 					//? if modern
-					.append("\". HugoSMP Enhanced hat Vorrang, ändern unter Allgemein > Menü."));
+					.append("\". HugoSMP Enhanced hat Vorrang, ändern unter Client > Einstellungen."));
 					//? else
-					.append("\". HugoSMP Enhanced hat Vorrang, ändern unter Allgemein > Menü.")));
+					.append("\". HugoSMP Enhanced hat Vorrang, ändern unter Client > Einstellungen.")));
 					//? end
 		}
 		return true;
