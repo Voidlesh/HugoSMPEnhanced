@@ -44,6 +44,24 @@ public class SettingsGameTest implements FabricClientGameTest {
 				client.resizeGui();
 			});
 			List<SettingsCategory> categories = ModSettings.categories();
+			context.setScreen(() -> new SettingsScreen(null));
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("settings-overview-gui" + scale);
+			for (SettingsCategory category : categories) {
+				for (SettingsTab tab : category.tabs()) {
+					int[] card = context.computeOnClient(client ->
+						((SettingsScreen) client.gui.screen()).overviewCardBounds(category.name(), tab.name()));
+					clickGui(context, card[0] + card[2] / 2.0, card[1] + card[3] / 2.0);
+					context.waitTicks(2);
+					context.runOnClient(client -> {
+						check(!((SettingsScreen) client.gui.screen()).showingOverview(), "Card did not open " + tab.name());
+						client.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+						check(((SettingsScreen) client.gui.screen()).showingOverview(), "Escape did not return to overview");
+					});
+					context.waitTicks(2);
+				}
+			}
 			for (SettingsCategory category : categories) {
 				for (SettingsTab tab : category.tabs()) {
 					context.setScreen(() -> new SettingsScreen(null).select(category.name(), tab.name()));
@@ -57,6 +75,16 @@ public class SettingsGameTest implements FabricClientGameTest {
 			client.options.guiScale().set(2);
 			client.resizeGui();
 		});
+
+		// Old deep links to the second half of a merged module must reveal that section, not just the first tab.
+		context.setScreen(() -> new SettingsScreen(null).select("Allgemein", "Anti-Leak"));
+		context.waitTicks(2);
+		boolean antiLeakBefore = ModConfigManager.CONFIG.antiLeakEnabled;
+		int[] antiLeak = option("Anti-Leak aktiviert").bounds();
+		clickGui(context, antiLeak[0] + antiLeak[2] - 15, antiLeak[1] + antiLeak[3] / 2.0);
+		context.runOnClient(client -> check(ModConfigManager.CONFIG.antiLeakEnabled != antiLeakBefore,
+			"Old Anti-Leak link did not reveal the section in Stream-Schutz"));
+		clickGui(context, antiLeak[0] + antiLeak[2] - 15, antiLeak[1] + antiLeak[3] / 2.0);
 
 		// Search: letters typed without the field focused do nothing; Ctrl+F (or a click) starts it.
 		context.setScreen(() -> new SettingsScreen(null).select("Allgemein", "Menü"));
@@ -152,6 +180,13 @@ public class SettingsGameTest implements FabricClientGameTest {
 			SettingsFeature.openKey.setKey(SettingsFeature.openKey.getDefaultKey());
 			KeyMapping.resetMapping();
 		});
+		context.runOnClient(client -> client.getWindow().setWindowed(1600, 900));
+		context.waitTicks(3);
+		context.runOnClient(client -> client.resizeGui());
+		context.setScreen(() -> new SettingsScreen(null));
+		context.getInput().setCursorPos(0, 0);
+		context.waitTicks(2);
+		context.takeScreenshot("settings-overview-large");
 		context.setScreen(() -> null);
 	}
 

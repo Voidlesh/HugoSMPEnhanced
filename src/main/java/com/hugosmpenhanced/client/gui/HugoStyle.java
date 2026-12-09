@@ -1,24 +1,26 @@
 package com.hugosmpenhanced.client.gui;
 
+import com.hugosmpenhanced.client.settings.Theme;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
 
 /**
- * The mod's widget look: a translucent dark field with a thin grey border that lightens on hover,
+ * The mod's widget look: a warm dark field with a quiet border and an amber hover state,
  * like a dark search bar. Vanilla widget sprites are swapped for it on the mod's own screens
  * (see {@code GuiGraphicsStyleMixin}).
  */
 public final class HugoStyle {
-	private static final int FILL = 0xB0181818;
-	private static final int FILL_HOVER = 0xC0303030;
-	private static final int FILL_DISABLED = 0x90101010;
-	private static final int BORDER = 0xFF555555;
-	private static final int BORDER_HOVER = 0xFFB0B0B0;
-	private static final int BORDER_DISABLED = 0xFF333333;
-	private static final int HANDLE = 0xFF8A8A8A;
-	private static final int HANDLE_HOVER = 0xFFD8D8D8;
+	private static final int FILL = 0xE6302C25;
+	private static final int FILL_HOVER = 0xF0403725;
+	private static final int FILL_DISABLED = 0xB01D1B17;
+	private static final int BORDER = 0xFF605442;
+	private static final int BORDER_HOVER = 0xFFE7BE74;
+	private static final int BORDER_DISABLED = 0xFF39342C;
+	private static final int HANDLE = 0xFFB5A78F;
+	private static final int HANDLE_HOVER = 0xFFE7BE74;
 
 	public enum State {
 		NORMAL, HOVER, DISABLED
@@ -28,8 +30,6 @@ public final class HugoStyle {
 	}
 
 	public static void drawBox(GuiGraphicsExtractor graphics, int x, int y, int width, int height, State state) {
-		int right = x + width;
-		int bottom = y + height;
 		int fill = switch (state) {
 			case HOVER -> FILL_HOVER;
 			case DISABLED -> FILL_DISABLED;
@@ -40,8 +40,7 @@ public final class HugoStyle {
 			case DISABLED -> BORDER_DISABLED;
 			default -> BORDER;
 		};
-		graphics.fill(x + 1, y + 1, right - 1, bottom - 1, fill);
-		drawOutline(graphics, x, y, width, height, border);
+		Theme.panel(graphics, x, y, width, height, fill, border);
 	}
 
 	public static void drawOutline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
