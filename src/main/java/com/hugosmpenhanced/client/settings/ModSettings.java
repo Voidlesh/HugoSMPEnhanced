@@ -98,7 +98,7 @@ public final class ModSettings {
 
 	public static List<SettingsCategory> categories() {
 		if (categories == null) {
-			categories = List.of(general(), client(), chat(), players(), economy(), inventory(), tools());
+			categories = SettingsCatalog.regroup(List.of(general(), client(), chat(), players(), economy(), inventory(), tools()));
 		}
 		return categories;
 	}

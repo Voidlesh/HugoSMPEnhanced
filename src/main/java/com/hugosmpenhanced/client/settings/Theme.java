@@ -7,42 +7,43 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
- * Colours and small drawing helpers of the settings menu. Neutral dark greys everywhere; colour
- * only where you click: green for "on", gold for buttons and the selection, red for deleting.
+ * Colours and small drawing helpers of the settings menu. Warm stone surfaces throughout; colour
+ * only where you click: sage for "on", amber for buttons and the selection, red for deleting.
  */
 public final class Theme {
-	public static final int FRAME = 0xEE141414;
-	public static final int FRAME_BORDER = 0xFF3C3C3C;
-	public static final int SIDEBAR = 0xC80D0D0D;
-	public static final int SECTION = 0xDC1E1E1E;
-	public static final int SECTION_BORDER = 0xFF393939;
-	public static final int DIVIDER = 0x0EFFFFFF;
-	public static final int ROW_HOVER = 0x12FFFFFF;
-	public static final int SELECTED = 0x16FFFFFF;
+	public static final int FRAME = 0xE521201B;
+	public static final int FRAME_BORDER = 0xFF655B48;
+	public static final int SIDEBAR = 0xF5211F1A;
+	public static final int SECTION = 0xA638342A;
+	public static final int SECTION_BORDER = 0xFF595142;
+	public static final int DIVIDER = 0x184F493E;
+	public static final int ROW_HOVER = 0x16E7BE74;
+	public static final int SELECTED = 0xFF403725;
 
-	public static final int TEXT = 0xFFE8E8E8;
-	public static final int TEXT_DIM = 0xFFC3C3C3;
-	public static final int MUTED = 0xFF969696;
-	public static final int FAINT = 0xFF606060;
+	public static final int TEXT = 0xFFF1ECE2;
+	public static final int TEXT_DIM = 0xFFD0C8BA;
+	public static final int MUTED = 0xFFB5AEA0;
+	public static final int FAINT = 0xFF999080;
 	public static final int WHITE = 0xFFFFFFFF;
 
-	public static final int GOLD = 0xFFFFC83D;
-	public static final int GOLD_FILL = 0x46FFC83D;
-	public static final int GREEN = 0xFF3CBE5A;
-	public static final int GREEN_EDGE = 0xFF14461F;
+	public static final int GOLD = 0xFFE7BE74;
+	public static final int GOLD_FILL = 0x46E7BE74;
+	public static final int GREEN = 0xFF90B397;
+	public static final int GREEN_EDGE = 0xFF334D3A;
 	public static final int RED = 0xFFDC3C3C;
 	public static final int RED_FILL = 0x5A781919;
 	public static final int RED_TEXT = 0xFFFF7878;
 
-	public static final int FIELD = 0xFF0B0B0B;
-	public static final int FIELD_BORDER = 0xFF4A4A4A;
-	public static final int CONTROL = 0xFF1F1F1F;
-	public static final int CONTROL_BORDER = 0xFF505050;
-	public static final int CHIP = 0xFF2C2C2C;
-	public static final int CHIP_BORDER = 0xFF5A5A5A;
+	public static final int FIELD = 0xFF181713;
+	public static final int FIELD_BORDER = 0xFF554D40;
+	public static final int CONTROL = 0xAF494335;
+	public static final int CONTROL_BORDER = 0xFF665D4B;
+	public static final int ICON_SURFACE = 0x70312B21;
+	public static final int CHIP = 0xFF383228;
+	public static final int CHIP_BORDER = 0xFF605442;
 
 	public static final int ICON_ON = 0xFFFFFFFF;
-	public static final int ICON_OFF = 0xFF9A9A9A;
+	public static final int ICON_OFF = 0xFFB5AEA0;
 
 	private Theme() {
 	}
@@ -55,17 +56,35 @@ public final class Theme {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(name), x, y, size, size, color);
 	}
 
-	/** A box with cut corners and a one pixel border. */
+	/** Rounded pixel-aligned box; fill and border never overlap, preserving translucent surfaces. */
 	public static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int fill, int border) {
+		if (width < 2 || height < 2) return;
 		int right = x + width;
 		int bottom = y + height;
-		graphics.fill(x + 1, y + 1, right - 1, bottom - 1, fill);
-		if (border != 0) {
-			graphics.fill(x + 1, y, right - 1, y + 1, border);
-			graphics.fill(x + 1, bottom - 1, right - 1, bottom, border);
-			graphics.fill(x, y + 1, x + 1, bottom - 1, border);
-			graphics.fill(right - 1, y + 1, right, bottom - 1, border);
+		int radius = Math.min(4, Math.min(width, height) / 3);
+		for (int row = 0; row < radius; row++) {
+			int inset = row == 0 ? radius - 1 : row == 1 ? 1 : 0;
+			int left = x + inset;
+			int end = right - inset;
+			for (int yy : new int[] {y + row, bottom - 1 - row}) {
+				if (border == 0) {
+					graphics.fill(left, yy, end, yy + 1, fill);
+				} else if (row == 0) {
+					graphics.fill(left, yy, end, yy + 1, border);
+				} else {
+					int previousInset = row == 1 ? radius - 1 : row == 2 ? 1 : 0;
+					int edge = Math.max(1, previousInset - inset);
+					graphics.fill(left, yy, left + edge, yy + 1, border);
+					graphics.fill(end - edge, yy, end, yy + 1, border);
+					graphics.fill(left + edge, yy, end - edge, yy + 1, fill);
+				}
+			}
 		}
+		int edge = border == 0 ? 0 : 1;
+		graphics.fill(x + edge, y + radius, right - edge, bottom - radius, fill);
+		if (border == 0) return;
+		graphics.fill(x, y + radius, x + 1, bottom - radius, border);
+		graphics.fill(right - 1, y + radius, right, bottom - radius, border);
 	}
 
 	public static void toggle(GuiGraphicsExtractor graphics, int x, int y, boolean on, boolean hovered) {

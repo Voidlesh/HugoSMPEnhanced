@@ -28,7 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 /**
- * The mod's settings menu: categories with icons on the left, tabs on top, sections of rows in a
+ * The mod's settings menu: a grouped overview of every tab, followed by detailed sections in a
  * scrolling area, and a search over every option. Everything shown comes from {@link ModSettings}.
  * Changes are saved immediately, so there is no "Done" button; Escape or the open key closes it.
  */
@@ -46,6 +46,10 @@ public class SettingsScreen extends Screen implements StyledScreen {
 	private static final int MAX_HEIGHT = 360;
 	/** Row height in the sidebar; smaller when the window is too low for all categories. */
 	private int categoryRow = CATEGORY_ROW;
+	private boolean overview = true;
+	private SettingsDashboard dashboard;
+	private int dashboardFocus = -1;
+	private SettingsSection pendingSection;
 
 	private static int lastCategory;
 	private static int lastTab;
@@ -101,7 +105,14 @@ public class SettingsScreen extends Screen implements StyledScreen {
 				}
 			}
 		}
+		this.overview = false;
 		this.scroll = 0;
+		SettingsCatalog.Target target = SettingsCatalog.resolve(categoryName, tabName);
+		if (target != null) {
+			this.category = target.category();
+			this.tab = target.tab();
+			this.pendingSection = target.section();
+		}
 		return this;
 	}
 
@@ -122,12 +133,12 @@ public class SettingsScreen extends Screen implements StyledScreen {
 	protected void init() {
 		double guiScale = this.minecraft.getWindow().getGuiScale();
 		double pixelsPerUnit = Math.max(1, Math.min(PIXELS_PER_UNIT,
-			Math.floor(Math.min((this.width * guiScale - 24) / MAX_WIDTH, (this.height * guiScale - 24) / MAX_HEIGHT) * 2) / 2));
+			Math.floor(Math.min((this.width * guiScale - 24) / (this.overview ? 900 : MAX_WIDTH), (this.height * guiScale - 24) / (this.overview ? 480 : MAX_HEIGHT)) * 2) / 2));
 		this.scale = pixelsPerUnit / guiScale;
 		this.layoutWidth = (int) (this.width * guiScale / pixelsPerUnit);
 		this.layoutHeight = (int) (this.height * guiScale / pixelsPerUnit);
-		this.fw = Math.min(this.layoutWidth - 12, MAX_WIDTH);
-		this.fh = Math.min(this.layoutHeight - 12, MAX_HEIGHT);
+		this.fw = Math.min(this.layoutWidth - 12, this.overview ? 900 : MAX_WIDTH);
+		this.fh = Math.min(this.layoutHeight - 12, this.overview ? 480 : MAX_HEIGHT);
 		this.fx = (this.layoutWidth - this.fw) / 2;
 		this.fy = (this.layoutHeight - this.fh) / 2;
 		this.compact = this.fw < 380;
@@ -138,9 +149,10 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		this.sidebarWidth = this.compact ? 30 : Math.max(112, widest + 40);
 		int room = this.fh - 38 - (this.compact ? 6 : 40);
 		this.categoryRow = Mth.clamp(room / ModSettings.categories().size(), 18, CATEGORY_ROW);
-		this.contentLeft = this.fx + this.sidebarWidth + 10;
+		this.contentLeft = this.fx + (this.overview ? 12 : this.sidebarWidth + 10);
 		this.contentWidth = this.fx + this.fw - 14 - this.contentLeft;
-		this.contentTop = this.fy + 58;
+		this.contentTop = this.fy + (this.overview ? 48 : 58);
+		this.dashboard = new SettingsDashboard(this.contentWidth);
 		this.contentBottom = this.fy + this.fh - 16;
 		this.closeX = this.fx + this.fw - 24;
 		int searchWidth = Math.min(130, Math.max(70, this.contentWidth / 3));
@@ -158,6 +170,14 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		});
 		this.addRenderableWidget(this.search);
 		this.clampTab();
+		if (this.pendingSection != null) {
+			this.scroll = 0;
+			for (SettingsSection section : this.sections()) {
+				if (section == this.pendingSection) break;
+				this.scroll += this.sectionHeight(section) + SECTION_GAP;
+			}
+			this.pendingSection = null;
+		}
 	}
 
 	private void clampTab() {
@@ -213,10 +233,14 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		graphics.pose().pushMatrix();
 		graphics.pose().scale((float) this.scale, (float) this.scale);
 		Theme.panel(graphics, this.fx, this.fy, this.fw, this.fh, Theme.FRAME, Theme.FRAME_BORDER);
-		this.renderSidebar(graphics, mouseX, mouseY);
+		if (!this.overview) this.renderSidebar(graphics, mouseX, mouseY);
 		List<SettingsSection> sections = this.sections();
 		this.renderHeader(graphics, mouseX, mouseY, sections);
-		this.renderContent(graphics, mouseX, mouseY, sections);
+		if (this.overview && !this.searching()) {
+			this.renderDashboard(graphics, mouseX, mouseY);
+		} else {
+			this.renderContent(graphics, mouseX, mouseY, sections);
+		}
 		String footer = "Änderungen werden sofort gespeichert  -  ESC schließt";
 		if (this.font.width(footer) > this.contentWidth) {
 			footer = "Wird sofort gespeichert  -  ESC schließt";
@@ -229,6 +253,22 @@ public class SettingsScreen extends Screen implements StyledScreen {
 	/** GUI units per layout unit: a click at a layout position is at this many GUI units times it. */
 	public double layoutScale() {
 		return this.scale;
+	}
+
+	public boolean showingOverview() {
+		return this.overview;
+	}
+
+	/** Layout bounds of a navigation card, using the same coordinates as rendering and input. */
+	public int[] overviewCardBounds(String categoryName, String tabName) {
+		for (SettingsDashboard.Card card : this.dashboard.cards()) {
+			SettingsCategory cat = ModSettings.categories().get(card.category());
+			if (cat.name().equals(categoryName) && cat.tabs().get(card.tab()).name().equals(tabName)) {
+				return new int[] {this.contentLeft + card.x(), this.contentTop + card.y() - (int) this.scroll,
+					card.width(), card.height()};
+			}
+		}
+		throw new IllegalArgumentException("Unknown settings card: " + categoryName + "/" + tabName);
 	}
 
 	/** Shows a tooltip at a layout position; tooltips are placed in screen pixels, so this converts. */
@@ -245,9 +285,9 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		Theme.icon(graphics, "brand", this.fx + (this.compact ? 5 : 7), this.fy + 7, 20, Theme.WHITE);
 		if (!this.compact) {
 			int tx = this.fx + 31;
-			graphics.text(this.font, "Hugo", tx, this.fy + 8, 0xFFFF4646);
-			graphics.text(this.font, "SMP", tx + this.font.width("Hugo"), this.fy + 8, 0xFFC496FF);
-			graphics.text(this.font, "ENHANCED", tx, this.fy + 18, Theme.GOLD);
+			graphics.text(this.font, "Hugo", tx, this.fy + 8, Theme.TEXT);
+			graphics.text(this.font, "SMP", tx + this.font.width("Hugo"), this.fy + 8, Theme.GOLD);
+			graphics.text(this.font, "< Übersicht", tx, this.fy + 18, Theme.GOLD);
 		}
 
 		List<SettingsCategory> categories = ModSettings.categories();
@@ -275,13 +315,13 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		if (!this.compact) {
 			int fy2 = this.fy + this.fh - 32;
 			graphics.fill(left + 7, fy2 - 4, right - 7, fy2 - 3, Theme.FRAME_BORDER);
-			Theme.icon(graphics, "key", left + 8, fy2 - 3, 16, 0xFF969696);
+			Theme.icon(graphics, "key", left + 8, fy2 - 3, 16, Theme.MUTED);
 			graphics.text(this.font, "Öffnen", left + 28, fy2 + 1, Theme.MUTED, false);
 			String key = SettingsFeature.openKey == null || SettingsFeature.openKey.isUnbound()
 				? "-" : SettingsFeature.openKey.getTranslatedKeyMessage().getString();
 			int kx = left + 32 + this.font.width("Öffnen");
 			int kw = this.font.width(key) + 8;
-			Theme.panel(graphics, kx, fy2 - 2, kw, 13, 0xFF282828, 0xFF646464);
+			Theme.panel(graphics, kx, fy2 - 2, kw, 13, Theme.CONTROL, Theme.CONTROL_BORDER);
 			graphics.text(this.font, key, kx + 4, fy2 + 1, Theme.WHITE, false);
 			graphics.text(this.font, "v" + version(), left + 8, fy2 + 16, Theme.FAINT, false);
 		}
@@ -299,6 +339,9 @@ public class SettingsScreen extends Screen implements StyledScreen {
 			title = "Suche";
 			description = count == 0 ? "Keine Treffer für \"" + this.searchValue.strip() + "\""
 				: count + " Treffer für \"" + this.searchValue.strip() + "\"";
+		} else if (this.overview) {
+			title = "HugoSMP Enhanced";
+			description = "Alle Funktionen  /  v" + version();
 		} else {
 			title = this.current().name();
 			description = this.current().description();
@@ -311,17 +354,17 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		// search field
 		int sw = this.closeX - 4 - this.searchX;
 		boolean focused = this.search.isFocused();
-		Theme.panel(graphics, this.searchX, this.fy + 8, sw, 17, Theme.FIELD, focused ? 0xFFC8C8C8 : Theme.FIELD_BORDER);
-		Theme.icon(graphics, "search", this.searchX + 4, this.fy + 12, 9, focused ? Theme.WHITE : 0xFF8A8A8A);
+		Theme.panel(graphics, this.searchX, this.fy + 8, sw, 17, Theme.FIELD, focused ? Theme.GOLD : Theme.FIELD_BORDER);
+		Theme.icon(graphics, "search", this.searchX + 4, this.fy + 12, 9, focused ? Theme.GOLD : Theme.MUTED);
 
 		// close button
 		boolean overClose = this.inside(mouseX, mouseY, this.closeX, this.fy + 8, 17, 17);
-		Theme.panel(graphics, this.closeX, this.fy + 8, 17, 17, overClose ? 0xFF3A3A3A : 0xFF1E1E1E, overClose ? 0xFFB4B4B4 : Theme.CONTROL_BORDER);
+		Theme.panel(graphics, this.closeX, this.fy + 8, 17, 17, overClose ? Theme.SELECTED : Theme.CONTROL, overClose ? Theme.GOLD : Theme.CONTROL_BORDER);
 		Theme.glyph(graphics, Theme.CROSS, this.closeX + 6, this.fy + 14, Theme.TEXT);
 
 		// tabs
 		this.tabBoxes.clear();
-		if (!this.searching()) {
+		if (!this.overview && !this.searching()) {
 			List<SettingsTab> tabs = this.current().tabs();
 			int tx = this.contentLeft + 2;
 			int ty = this.fy + 37;
@@ -338,10 +381,10 @@ public class SettingsScreen extends Screen implements StyledScreen {
 				boolean selected = i == this.tab;
 				boolean over = this.inside(mouseX, mouseY, tx - 5, ty - 4, w + 10, 16);
 				if (selected) {
-					Theme.panel(graphics, tx - 5, ty - 4, w + 10, 16, 0xFF282828, 0xFF5A5A5A);
+					Theme.panel(graphics, tx - 5, ty - 4, w + 10, 16, Theme.SELECTED, Theme.CONTROL_BORDER);
 					graphics.fill(tx - 3, ty + 10, tx + w + 3, ty + 11, Theme.GOLD);
 				} else if (over) {
-					Theme.panel(graphics, tx - 5, ty - 4, w + 10, 16, 0xFF1E1E1E, 0);
+					Theme.panel(graphics, tx - 5, ty - 4, w + 10, 16, Theme.CONTROL, 0);
 				}
 				graphics.text(this.font, name, tx, ty, selected ? Theme.WHITE : over ? Theme.TEXT : Theme.MUTED, selected);
 				if (over && !name.equals(full)) {
@@ -351,7 +394,8 @@ public class SettingsScreen extends Screen implements StyledScreen {
 				tx += w + gap;
 			}
 		}
-		graphics.fill(this.contentLeft - 4, this.fy + 53, this.fx + this.fw - 8, this.fy + 54, Theme.FRAME_BORDER);
+		int dividerY = this.overview ? this.fy + 39 : this.fy + 53;
+		graphics.fill(this.contentLeft - 4, dividerY, this.fx + this.fw - 8, dividerY + 1, Theme.DIVIDER);
 	}
 
 	private void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, List<SettingsSection> sections) {
@@ -376,10 +420,10 @@ public class SettingsScreen extends Screen implements StyledScreen {
 
 		if (this.contentHeight > viewport) {
 			int barX = this.contentLeft + this.contentWidth + 6;
-			graphics.fill(barX, this.contentTop, barX + 2, this.contentBottom, 0xFF2A2A2A);
+			graphics.fill(barX, this.contentTop, barX + 2, this.contentBottom, Theme.CONTROL);
 			int barHeight = Math.max(16, viewport * viewport / this.contentHeight);
 			int barY = this.contentTop + (int) ((viewport - barHeight) * (this.scroll / (this.contentHeight - viewport)));
-			graphics.fill(barX, barY, barX + 2, barY + barHeight, 0xFF6E6E6E);
+			graphics.fill(barX, barY, barX + 2, barY + barHeight, Theme.GOLD);
 		}
 	}
 
@@ -403,7 +447,7 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		Theme.panel(graphics, this.contentLeft, y, this.contentWidth, height, Theme.SECTION, Theme.SECTION_BORDER);
 		String title = this.searching() ? section.title() : section.title().toUpperCase(Locale.ROOT);
 		graphics.text(this.font, this.font.plainSubstrByWidth(title, this.contentWidth - 16), this.contentLeft + 8, y + 5,
-			this.searching() ? Theme.GOLD : 0xFFA0A0A0, false);
+			this.searching() ? Theme.GOLD : Theme.MUTED, false);
 		int rowY = y + SECTION_TITLE;
 		for (SettingsOption option : section.options()) {
 			graphics.fill(this.contentLeft + 8, rowY - 1, this.contentLeft + this.contentWidth - 8, rowY, Theme.DIVIDER);
@@ -414,6 +458,74 @@ public class SettingsScreen extends Screen implements StyledScreen {
 				this.tooltip(graphics, tip, mouseX, mouseY);
 			}
 			rowY += option.height(this.font, this.contentWidth - 4);
+		}
+	}
+
+	private void showOverview() {
+		this.stopCapturing(null);
+		this.active = null;
+		this.setFocused(null);
+		this.overview = true;
+		this.searchValue = "";
+		this.scroll = 0;
+		this.rebuildWidgets();
+	}
+
+	private void openCard(SettingsDashboard.Card card) {
+		this.setFocused(null);
+		this.category = card.category();
+		this.tab = card.tab();
+		this.overview = false;
+		this.scroll = 0;
+		this.searchValue = "";
+		this.clampTab();
+		this.rebuildWidgets();
+	}
+
+	private void renderDashboard(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		int viewport = this.contentBottom - this.contentTop;
+		this.contentHeight = this.dashboard.height();
+		this.scroll = Mth.clamp(this.scroll, 0, Math.max(0, this.contentHeight - viewport));
+		int originY = this.contentTop - (int) this.scroll;
+		boolean inView = this.inside(mouseX, mouseY, this.contentLeft, this.contentTop, this.contentWidth, viewport);
+		graphics.enableScissor(this.contentLeft, this.contentTop, this.contentLeft + this.contentWidth, this.contentBottom);
+		for (SettingsDashboard.Group group : this.dashboard.groups()) {
+			SettingsCategory cat = ModSettings.categories().get(group.category());
+			int x = this.contentLeft + group.x();
+			int y = originY + group.y();
+			Theme.panel(graphics, x, y, group.width(), group.height(), Theme.SECTION, Theme.SECTION_BORDER);
+			Theme.icon(graphics, cat.icon(), x + 8, y + 7, 12, Theme.GOLD);
+			graphics.text(this.font, this.ellipsize(cat.name(), group.width() - 34), x + 25, y + 9, Theme.TEXT, false);
+		}
+		int index = 0;
+		for (SettingsDashboard.Card card : this.dashboard.cards()) {
+			SettingsCategory cat = ModSettings.categories().get(card.category());
+			SettingsTab entry = cat.tabs().get(card.tab());
+			int x = this.contentLeft + card.x();
+			int y = originY + card.y();
+			boolean over = inView && card.contains(mouseX - this.contentLeft, mouseY - this.contentTop + (int) this.scroll);
+			boolean focused = index++ == this.dashboardFocus;
+			Theme.panel(graphics, x, y, card.width(), card.height(),
+				over || focused ? Theme.SELECTED : Theme.CONTROL, over || focused ? Theme.GOLD : Theme.CONTROL_BORDER);
+			boolean featured = card.height() > SettingsDashboard.ROW;
+			int iconSize = featured ? 30 : 20;
+			Theme.panel(graphics, x + 5, y + 6, iconSize + 4, iconSize + 4, Theme.ICON_SURFACE, 0);
+			Theme.icon(graphics, entry.icon(), x + 7, y + 8, iconSize, Theme.WHITE);
+			int textX = x + (featured ? 8 : 35);
+			int textWidth = card.width() - (featured ? 22 : 49);
+			graphics.text(this.font, this.ellipsize(entry.name(), textWidth), textX, y + (featured ? 46 : 8), Theme.TEXT, false);
+			String description = entry.description();
+			graphics.text(this.font, this.ellipsize(description, textWidth), textX, y + (featured ? 60 : 21), Theme.MUTED, false);
+			Theme.glyph(graphics, Theme.CHEVRON, x + card.width() - 10, y + 15, over || focused ? Theme.GOLD : Theme.FAINT);
+			if (over) this.tooltip(graphics, Component.literal(entry.name() + " — " + description), mouseX, mouseY);
+		}
+		graphics.disableScissor();
+		if (this.contentHeight > viewport) {
+			int x = this.contentLeft + this.contentWidth + 3;
+			int height = Math.max(16, viewport * viewport / this.contentHeight);
+			int y = this.contentTop + (int) ((viewport - height) * this.scroll / (this.contentHeight - viewport));
+			graphics.fill(x, this.contentTop, x + 2, this.contentBottom, Theme.CONTROL);
+			graphics.fill(x, y, x + 2, y + height, Theme.GOLD);
 		}
 	}
 
@@ -451,12 +563,16 @@ public class SettingsScreen extends Screen implements StyledScreen {
 			return true;
 		}
 
+		if (!this.overview && button == InputConstants.MOUSE_BUTTON_LEFT && this.inside(mx, my, this.fx + 2, this.fy + 2, this.sidebarWidth - 4, 29)) {
+			this.showOverview();
+			return true;
+		}
 		if (this.inside(mx, my, this.closeX, this.fy + 8, 17, 17)) {
 			this.onClose();
 			return true;
 		}
 		List<SettingsCategory> categories = ModSettings.categories();
-		for (int i = 0; i < categories.size(); i++) {
+		for (int i = 0; !this.overview && i < categories.size(); i++) {
 			if (this.inside(mx, my, this.fx + 3, this.categoryY(i), this.sidebarWidth - 5, this.categoryRow - 2)) {
 				this.stopCapturing(null);
 				this.category = i;
@@ -469,7 +585,7 @@ public class SettingsScreen extends Screen implements StyledScreen {
 				return true;
 			}
 		}
-		for (int i = 0; i < this.tabBoxes.size(); i++) {
+		for (int i = 0; !this.overview && !this.searching() && i < this.tabBoxes.size(); i++) {
 			int[] box = this.tabBoxes.get(i);
 			if (this.inside(mx, my, box[0], box[1], box[2], box[3])) {
 				this.stopCapturing(null);
@@ -488,6 +604,17 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		}
 		this.search.setFocused(false);
 		this.setFocused(null);
+		if (this.overview && !this.searching()) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && this.inside(mx, my, this.contentLeft, this.contentTop, this.contentWidth, this.contentBottom - this.contentTop)) {
+				for (SettingsDashboard.Card card : this.dashboard.cards()) {
+					if (card.contains(mx - this.contentLeft, my - this.contentTop + (int) this.scroll)) {
+						this.openCard(card);
+						return true;
+					}
+				}
+			}
+			return false;
+		}
 		if (my >= this.contentTop && my < this.contentBottom) {
 			for (SettingsSection section : this.sections()) {
 				for (SettingsOption option : section.options()) {
@@ -556,6 +683,29 @@ public class SettingsScreen extends Screen implements StyledScreen {
 		}
 		if (SettingsFeature.openKey != null && SettingsFeature.openKey.matches(event)) {
 			this.onClose();
+			return true;
+		}
+		if (this.overview && !this.searching()) {
+			int key = event.key();
+			if (key == InputConstants.KEY_TAB || key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_DOWN
+				|| key == InputConstants.KEY_LEFT || key == InputConstants.KEY_UP) {
+				int direction = key == InputConstants.KEY_LEFT || key == InputConstants.KEY_UP
+					|| (key == InputConstants.KEY_TAB && (event.modifiers() & InputConstants.MOD_SHIFT) != 0) ? -1 : 1;
+				int start = this.dashboardFocus < 0 && direction < 0 ? 0 : this.dashboardFocus;
+				this.dashboardFocus = Math.floorMod(start + direction, this.dashboard.cards().size());
+				SettingsDashboard.Card card = this.dashboard.cards().get(this.dashboardFocus);
+				int viewport = this.contentBottom - this.contentTop;
+				if (card.y() < this.scroll) this.scroll = card.y();
+				if (card.y() + card.height() > this.scroll + viewport) this.scroll = card.y() + card.height() - viewport;
+				return true;
+			}
+			if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && this.dashboardFocus >= 0) {
+				this.openCard(this.dashboard.cards().get(this.dashboardFocus));
+				return true;
+			}
+		}
+		if (!this.overview && event.key() == InputConstants.KEY_ESCAPE) {
+			this.showOverview();
 			return true;
 		}
 		return super.keyPressed(event);
