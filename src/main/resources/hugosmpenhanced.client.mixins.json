@@ -55,7 +55,19 @@
 		"ClientPumpkinOverlayMixin",
 		"PayNameColorMixin",
 		"PayWarningMixin",
-		"FarmPickupMixin"
+		"FarmPickupMixin",
+		"ProtectionMiningMixin",
+		"ProtectionContainerMixin",
+		"ProtectionDropMixin",
+		"ProtectionSoundMixin",
+		"PvpPacketMixin",
+		"PvpCrosshairMixin",
+		"PvpHitColorMixin",
+		"PvpTotemParticleMixin",
+		"PvpTotemHandMixin",
+		"PvpTotemTextureMixin",
+		"MediaChatMixin$Background",
+		"MediaChatMixin$Focused"
 	],
 	"injectors": {
 		"defaultRequire": 1

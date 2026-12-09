@@ -98,7 +98,15 @@ public final class ModSettings {
 
 	public static List<SettingsCategory> categories() {
 		if (categories == null) {
-			categories = List.of(general(), client(), chat(), players(), economy(), inventory(), tools());
+			categories = List.of(general(), client(), chat(), players(), economy(), inventory(), tools(),
+				new SettingsCategory("PvP", "players", "Kampf-HUD, Crosshair und Totem-Darstellung",
+					com.hugosmpenhanced.client.feature.pvp.PvpFeature.settingsTabs()),
+				new SettingsCategory("Schutz & Sound", "tools", "Werkzeuge, wertvolle Items und Geräusche",
+					com.hugosmpenhanced.client.feature.protection.ProtectionFeature.settingsTabs()),
+				new SettingsCategory("Allround", "economy", "Preisalarme, Aufgaben, Tode, Sitzung und Spawner-Rechner",
+					com.hugosmpenhanced.client.feature.toolkit.ToolkitFeature.settingsTabs()),
+				new SettingsCategory("Medien", "chat", "Lyrics, Twitch und 7TV-Emotes",
+					com.hugosmpenhanced.client.feature.media.MediaFeature.settingsTabs()));
 		}
 		return categories;
 	}

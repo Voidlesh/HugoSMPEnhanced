@@ -86,6 +86,10 @@ public class HugoSmpEnhancedClient implements ClientModInitializer {
 		ModUpdates.register();
 		UpdateBadge.register();
 		ClientTweaks.register();
+		com.hugosmpenhanced.client.feature.toolkit.ToolkitFeature.register();
+		com.hugosmpenhanced.client.feature.pvp.PvpFeature.register();
+		com.hugosmpenhanced.client.feature.protection.ProtectionFeature.register();
+		com.hugosmpenhanced.client.feature.media.MediaFeature.register();
 		LOGGER.info("HugoSMP Enhanced loaded");
 	}
 }

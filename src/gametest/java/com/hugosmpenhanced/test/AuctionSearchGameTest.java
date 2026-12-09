@@ -23,7 +23,7 @@ import com.hugosmpenhanced.client.settings.SettingsScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-//? if modern
+//? if v263
 import net.minecraft.world.level.block.entity.SignTextSlot;
 //? end
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -141,7 +141,7 @@ public class AuctionSearchGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitTicks(10);
 			String line = singleplayer.getServer().computeOnServer(server ->
-				//? if modern
+				//? if v263
 				((SignBlockEntity) server.overworld().getBlockEntity(pos)).getText(SignTextSlot.FRONT).getMessages(false).get(0).getString());
 				//? else
 				((SignBlockEntity) server.overworld().getBlockEntity(pos)).getText(true).getMessage(0, false).getString());
@@ -253,7 +253,7 @@ public class AuctionSearchGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			SignBlockEntity sign = (SignBlockEntity) server.overworld().getBlockEntity(pos);
 			sign.setAllowedPlayerEditor(player.getUUID());
-			//? if modern
+			//? if v263
 			player.openTextEdit(sign, SignTextSlot.FRONT);
 			//? else
 			player.openTextEdit(sign, true);

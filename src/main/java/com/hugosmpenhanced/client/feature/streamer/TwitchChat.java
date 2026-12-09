@@ -27,7 +27,12 @@ public final class TwitchChat {
 	}
 
 	/** A chat message: display name, text, and whether the sender is a sub, VIP, mod or the streamer. */
-	public record Message(String user, String text, boolean subOrVip) {
+	public record Message(String user, String text, boolean subOrVip, Map<String, String> emotes) {
+		public Message {
+			emotes = emotes == null ? Map.of() : Map.copyOf(emotes);
+		}
+		public Message(String user, String text, boolean subOrVip) { this(user, text, subOrVip, Map.of()); }
+		public Message(String user, String text) { this(user, text, false); }
 	}
 
 	private final Consumer<Message> listener;
@@ -208,7 +213,7 @@ public final class TwitchChat {
 				if (text.startsWith("\u0001ACTION ") && text.endsWith("\u0001")) {
 					text = text.substring(8, text.length() - 1);
 				}
-				this.listener.accept(new Message(user, text, special));
+				this.listener.accept(new Message(user, text, special, parseEmotes(tagMap.get("emotes"), text)));
 			}
 			default -> {
 			}
@@ -224,6 +229,32 @@ public final class TwitchChat {
 			}
 		}
 		return map;
+	}
+
+	/** Twitch IRC ranges are inclusive Unicode-character positions, relative to the ACTION body. */
+	public static Map<String, String> parseEmotes(String tag, String text) {
+		if (tag == null || tag.isEmpty() || text == null || text.isEmpty()) return Map.of();
+		Map<String, String> found = new HashMap<>();
+		int characters = text.codePointCount(0, text.length());
+		for (String group : tag.split("/")) {
+			int colon = group.indexOf(':');
+			if (colon < 1) continue;
+			String id = group.substring(0, colon);
+			if (!id.matches("[A-Za-z0-9_-]{1,128}")) continue;
+			for (String range : group.substring(colon + 1).split(",")) {
+				if (found.size() >= 128) break;
+				int dash = range.indexOf('-');
+				if (dash < 1) continue;
+				try {
+					int start = Integer.parseInt(range.substring(0, dash));
+					int end = Integer.parseInt(range.substring(dash + 1));
+					if (start < 0 || end < start || end >= characters || end - start >= 100) continue;
+					String name = text.substring(text.offsetByCodePoints(0, start), text.offsetByCodePoints(0, end + 1));
+					if (!name.isBlank() && name.codePoints().noneMatch(cp -> Character.isWhitespace(cp) || Character.isISOControl(cp))) found.put(name, id);
+				} catch (NumberFormatException ignored) { /* Ignore an invalid metadata range, retain the message. */ }
+			}
+		}
+		return Map.copyOf(found);
 	}
 
 	private final class Listener implements WebSocket.Listener {

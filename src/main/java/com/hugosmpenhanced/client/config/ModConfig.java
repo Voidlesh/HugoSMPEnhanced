@@ -32,6 +32,10 @@ import com.hugosmpenhanced.client.feature.sell.SellSpeed;
 import com.hugosmpenhanced.client.hud.HudPos;
 
 public class ModConfig {
+	public com.hugosmpenhanced.client.feature.pvp.PvpConfig pvp = new com.hugosmpenhanced.client.feature.pvp.PvpConfig();
+	public com.hugosmpenhanced.client.feature.protection.ProtectionConfig protection = new com.hugosmpenhanced.client.feature.protection.ProtectionConfig();
+	public com.hugosmpenhanced.client.feature.media.MediaConfig media = new com.hugosmpenhanced.client.feature.media.MediaConfig();
+	public com.hugosmpenhanced.client.feature.toolkit.ToolkitConfig toolkit = new com.hugosmpenhanced.client.feature.toolkit.ToolkitConfig();
 	// Mention-Highlighting
 	public boolean mentionsEnabled = true;
 	public boolean mentionsSoundEnabled = true;

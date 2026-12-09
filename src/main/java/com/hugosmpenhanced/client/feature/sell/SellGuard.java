@@ -22,6 +22,9 @@ public final class SellGuard {
 		if (stack.isEmpty()) {
 			return null;
 		}
+		if (com.hugosmpenhanced.client.feature.protection.ProtectionFeature.isProtected(stack)) {
+			return "Itemschutz";
+		}
 		DataComponentPatch patch = stack.getComponentsPatch();
 		if (patch.isEmpty()) {
 			return null;

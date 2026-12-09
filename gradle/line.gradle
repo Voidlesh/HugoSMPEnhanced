@@ -2,6 +2,20 @@
 // The caller sets ext.level (0 for 1.21.11, 1 for 26.1, 2 for 26.2, 3 for 26.3). The sources are the shared ones of src/, written for this line
 // by hse.Preprocessor (see docs/MULTIVERSION.md).
 
+repositories { mavenCentral() }
+
+// 7TV serves WebP. Bundle its ImageIO decoder and providers so no external mod is needed.
+dependencies {
+	['imageio-webp', 'imageio-core', 'imageio-metadata'].each { artifact ->
+		implementation "com.twelvemonkeys.imageio:${artifact}:3.12.0"
+		include "com.twelvemonkeys.imageio:${artifact}:3.12.0"
+	}
+	['common-lang', 'common-io', 'common-image'].each { artifact ->
+		implementation "com.twelvemonkeys.common:${artifact}:3.12.0"
+		include "com.twelvemonkeys.common:${artifact}:3.12.0"
+	}
+}
+
 fabricApi {
 	configureTests {
 		// Client game tests (src/gametest) start the real client and take screenshots of the
@@ -36,12 +50,35 @@ def prepareGametest = prepare('prepareGametest', 'gametest')
 sourceSets.gametest.java.srcDirs = [prepareGametest.flatMap { it.target.dir('java') }]
 sourceSets.gametest.resources.srcDirs = [prepareGametest.flatMap { it.target.dir('resources') }]
 
+// A focused in-client regression run for the allround modules; the default remains the full suite.
+tasks.named('processGametestResources') {
+	def focused = providers.gradleProperty('allroundTests').isPresent()
+	def animationOnly = providers.gradleProperty('mediaAnimationTests').isPresent()
+	inputs.property('allroundTests', focused)
+	inputs.property('mediaAnimationTests', animationOnly)
+	doLast {
+		if (focused || animationOnly) {
+			def manifest = new File(destinationDir, 'fabric.mod.json')
+			def json = new groovy.json.JsonSlurper().parse(manifest)
+			json.entrypoints['fabric-client-gametest'] = json.entrypoints['fabric-client-gametest'].findAll {
+				it == 'com.hugosmpenhanced.client.feature.media.AnimatedEmoteGameTest' ||
+				(animationOnly ? it == 'com.hugosmpenhanced.test.MediaGameTest' : it in ['com.hugosmpenhanced.test.ToolkitGameTest', 'com.hugosmpenhanced.test.ProtectionGameTest',
+					'com.hugosmpenhanced.test.PvpGameTest', 'com.hugosmpenhanced.test.MediaGameTest', 'com.hugosmpenhanced.test.AllroundUiGameTest']
+				)
+			}
+			manifest.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+		}
+	}
+}
+
 processResources {
 	def version = project.version
+	def minecraftVersion = project.minecraft_version
 	inputs.property "version", version
+	inputs.property "minecraftVersion", minecraftVersion
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "minecraftVersion": minecraftVersion
 	}
 }
 
