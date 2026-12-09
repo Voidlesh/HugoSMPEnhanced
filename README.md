@@ -51,6 +51,8 @@ Eine Übersicht pro Version steht in den [Release-Notizen](release-notes/).
 
 ## Installation
 
+Die zusätzlichen PvP-, Schutz-, Aufgaben-, Preisalarm- und Medienfunktionen sind in der [Allround-Anleitung](docs/ALLROUND.md) beschrieben.
+
 1. [Fabric Loader](https://fabricmc.net/use/installer/) ab `0.19.5` für **Minecraft 1.21.11**, **26.1**, **26.2** oder **26.3** installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) in den Ordner `mods` legen.
 3. Von der [Releases-Seite](https://github.com/Voidlesh/HugoSMPEnhanced/releases) die Jar `hugosmpenhanced-<Version>.jar` nach `mods` legen. Es ist dieselbe Datei für Minecraft 1.21.11, 26.1 (auch 26.1.1 und 26.1.2), 26.2 und 26.3.

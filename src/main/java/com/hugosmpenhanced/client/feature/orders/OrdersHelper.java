@@ -166,7 +166,7 @@ public final class OrdersHelper {
 	}
 
 	/** The order a menu item stands for, or null when its lore has no price. */
-	static Order read(ItemStack stack, List<ItemStack> inventory) {
+	public static Order read(ItemStack stack, List<ItemStack> inventory) {
 		ItemLore lore = stack.get(DataComponents.LORE);
 		if (lore == null) {
 			return null;

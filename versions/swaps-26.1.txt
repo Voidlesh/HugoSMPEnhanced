@@ -11,3 +11,5 @@ Items\.STAINED_GLASS_PANE\.gray\(\)	Items.GRAY_STAINED_GLASS_PANE
 gameRenderer\.lighting\(\)	gameRenderer.getLighting()
 this\.minecraft\.gameRenderer\.panorama\(\)\.extractRenderState\(graphics, this\.width, this\.height\)	this.extractPanorama(graphics, partialTick)
 gameRenderer\.gameRenderState\(\)	gameRenderer.getGameRenderState()
+getConnection\(\)\.waitForChunksRender	getClientLevel().waitForChunksRender
+\bBlockEntityTypes\b	BlockEntityType

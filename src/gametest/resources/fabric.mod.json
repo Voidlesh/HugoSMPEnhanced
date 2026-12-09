@@ -6,6 +6,12 @@
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
+			"com.hugosmpenhanced.client.feature.media.AnimatedEmoteGameTest",
+			"com.hugosmpenhanced.test.ToolkitGameTest",
+			"com.hugosmpenhanced.test.AllroundUiGameTest",
+			"com.hugosmpenhanced.test.MediaGameTest",
+			"com.hugosmpenhanced.test.ProtectionGameTest",
+			"com.hugosmpenhanced.test.PvpGameTest",
 			"com.hugosmpenhanced.test.MixinAuditGameTest",
 			"com.hugosmpenhanced.test.NametagScreenshotGameTest",
 			"com.hugosmpenhanced.test.InventoryButtonsGameTest",

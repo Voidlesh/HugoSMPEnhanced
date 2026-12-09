@@ -6,7 +6,7 @@ import java.util.Locale;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-//? if modern
+//? if v263
 import net.minecraft.util.Prediction;
 //? end
 import net.minecraft.commands.Commands;
@@ -100,7 +100,7 @@ public class TestSellServer implements ModInitializer {
 			for (int i = 0; i < 35; i++) {
 				ItemStack stack = this.goods.removeItemNoUpdate(i);
 				if (!stack.isEmpty()) {
-					//? if modern
+					//? if v263
 					player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
 					//? else
 					player.getInventory().placeItemBackInInventory(stack);
