@@ -28,6 +28,13 @@ fabricApi {
 	}
 }
 
+// On 1.21.11 Fabric's packet synchronizer randomly gives up around resource reloads and aborts the whole suite.
+if (project.ext.level == 0) {
+	loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+		property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+	}
+}
+
 // Renames of the shared lines (written for 26.3) in the older lines: 1.21.11 swaps.txt, 26.1 and 26.2 swaps-26.2.txt, 26.1 also swaps-26.1.txt
 def swapFiles = [
 	[0: ['swaps.txt'], 1: ['swaps-26.1.txt', 'swaps-26.2.txt'], 2: ['swaps-26.2.txt'], 3: []][project.ext.level]

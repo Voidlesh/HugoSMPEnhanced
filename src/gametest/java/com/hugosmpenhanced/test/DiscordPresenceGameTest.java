@@ -127,12 +127,23 @@ public class DiscordPresenceGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			context.takeScreenshot("discord-einstellungen-mitte");
 			// Typing into the upper line's field: click, type, Enter.
-			int[] field = option("Obere Zeile").bounds();
+			// Scroll from the top until the field is on screen; bounds are layout units, clicks GUI units.
+			SettingsOption upper = option("Obere Zeile");
+			context.getInput().scroll(60);
+			context.waitTicks(3);
+			for (int i = 0; i < 40 && context.computeOnClient(client -> !clickable((SettingsScreen) client.gui.screen(), upper)); i++) {
+				context.getInput().scroll(-1);
+				context.waitTicks(2);
+			}
 			context.runOnClient(client -> {
-				MouseButtonEvent click = new MouseButtonEvent(field[0] + 20, field[1] + field[3] - 10,
-					new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+				SettingsScreen screen = (SettingsScreen) client.gui.screen();
+				check(clickable(screen, upper), "upper line's field is not on screen");
+				int[] field = upper.bounds();
+				MouseButtonEvent click = new MouseButtonEvent((field[0] + 20) * screen.layoutScale(),
+					(field[1] + field[3] - 10) * screen.layoutScale(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 				client.gui.screen().mouseClicked(click, false);
 				client.gui.screen().mouseReleased(click);
+				check(upper.capturing(), "click did not start editing the upper line");
 				for (char c : " auf HugoSMP".toCharArray()) {
 					//? if modern
 					client.gui.screen().charTyped(new CharacterEvent(c));
@@ -247,6 +258,14 @@ public class DiscordPresenceGameTest implements FabricClientGameTest {
 			ModConfigManager.save();
 		});
 		System.out.println("DISCORD TEST passed, activities sent: " + discord.activities.size());
+	}
+
+	/** Whether the row's lower end, where its text field is, lies well inside the visible page. */
+	private static boolean clickable(SettingsScreen screen, SettingsOption option) {
+		int[] row = option.bounds();
+		double top = row[1] * screen.layoutScale();
+		double bottom = (row[1] + row[3]) * screen.layoutScale();
+		return row[3] > 0 && top > screen.height * 0.3 && bottom < screen.height * 0.8;
 	}
 
 	private static SettingsOption option(String label) {
