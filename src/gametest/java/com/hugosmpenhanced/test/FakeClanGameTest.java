@@ -72,6 +72,8 @@ public class FakeClanGameTest implements FabricClientGameTest {
 		RemotePlayer player = new RemotePlayer(client.level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
 		player.snapTo(at.x, at.y, at.z, yaw, 0);
 		player.setYHeadRot(yaw);
+		// 26.3 refuses entities without an ID; negative ones never collide with the server's.
+		player.setId(-1 - (name.hashCode() & 0xFFFFFF));
 		client.level.addEntity(player);
 		scoreboard.addPlayerToTeam(name, team);
 	}

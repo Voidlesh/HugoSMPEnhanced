@@ -83,11 +83,7 @@ public class ColorCodesGameTest implements FabricClientGameTest {
 			context.takeScreenshot("farbcodes-2-editor-aus-chat");
 
 			// New text, then a gradient with chat colours only, within 35 characters.
-			//? if modern
-			clearText(context);
-			//? else
 			selectAll(context);
-			//? end
 			context.getInput().typeChars("HugoSMP Enhanced");
 			//? if modern
 			String beforeGradient = text(context);
@@ -128,11 +124,7 @@ public class ColorCodesGameTest implements FabricClientGameTest {
 			// Save it as a template.
 			int before = ModConfigManager.CONFIG.colorTemplates.size();
 			click(context, "save");
-			//? if modern
-			clearText(context);
-			//? else
 			selectAll(context);
-			//? end
 			context.getInput().typeChars("Mein Schwert");
 			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitTicks(2);
@@ -142,11 +134,7 @@ public class ColorCodesGameTest implements FabricClientGameTest {
 			context.takeScreenshot("farbcodes-5-vorlage-gespeichert");
 
 			// Other text with the look of "Feuer" (brush), then hover a template for its tooltip.
-			//? if modern
-			clearText(context);
-			//? else
 			selectAll(context);
-			//? end
 			context.getInput().typeChars("Flammenschwert");
 			click(context, "brush:" + indexOf("Feuer"));
 			String fiery = text(context);
@@ -282,20 +270,19 @@ public class ColorCodesGameTest implements FabricClientGameTest {
 		//? end
 	}
 
-	//? if modern
-	/** Reopens an empty editor: the test key events do not select or delete text in the edit box. */
-	private static void clearText(ClientGameTestContext context) {
-		context.setScreen(() -> new ColorCodeScreen(null, "rename", "", null));
-		context.waitTicks(2);
-	//? else
 	private static void selectAll(ClientGameTestContext context) {
-		combo(context, GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL);
-	//? end
+		combo(context, InputConstants.KEY_A, InputConstants.MOD_CONTROL);
 	}
 
 	/** Key with modifiers; the test input always sends modifiers 0, so this goes to the screen directly. */
 	private static void combo(ClientGameTestContext context, int key, int modifiers) {
-		context.runOnClient(client -> client.gui.screen().keyPressed(new KeyEvent(key, 0, modifiers)));
+		//? if v263
+		// Text fields read the SDL keycode: ASCII for letters, the scancode with bit 30 for the rest.
+		int keycode = key >= InputConstants.KEY_A && key <= InputConstants.KEY_Z ? 'a' + key - InputConstants.KEY_A : key | 1 << 30;
+		//? else
+		int keycode = 0;
+		//? end
+		context.runOnClient(client -> client.gui.screen().keyPressed(new KeyEvent(key, keycode, modifiers)));
 		context.waitTicks(2);
 	}
 
