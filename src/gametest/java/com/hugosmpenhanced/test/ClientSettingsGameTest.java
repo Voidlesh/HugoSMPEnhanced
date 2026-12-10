@@ -159,7 +159,7 @@ public class ClientSettingsGameTest implements FabricClientGameTest {
 		for (SettingsCategory category : ModSettings.categories()) {
 			if (category.name().equals("Client")) {
 				List<String> tabs = category.tabs().stream().map(SettingsTab::name).toList();
-				if (!tabs.equals(List.of("Anzeige"))) {
+				if (!tabs.equals(List.of("Anzeige & HUD", "Sounds", "Hauptmenü", "Discord", "Tastatur", "Einstellungen"))) {
 					throw new AssertionError("Client tabs are " + tabs);
 				}
 			}

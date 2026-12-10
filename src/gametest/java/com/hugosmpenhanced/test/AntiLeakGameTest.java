@@ -123,6 +123,8 @@ public class AntiLeakGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			context.takeScreenshot("antileak-6-einstellungen");
 			context.setScreen(() -> null);
+			// The settings pause the test world; closing it while paused can deadlock Fabric's test threads.
+			context.waitTicks(10);
 			context.runOnClient(client -> client.options.guiScale().set(guiScale));
 
 			context.runOnClient(client -> {
